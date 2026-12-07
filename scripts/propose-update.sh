@@ -35,7 +35,9 @@ if [[ -n $remote ]]; then
     # Recover a push interrupted before PR creation without overwriting the existing branch.
     git fetch --no-tags origin "$head_ref"
     head=$(git rev-parse FETCH_HEAD)
-    for file in "${files[@]}"; do
+    # APT can refresh other channels' index entries while keeping the stable release.
+    # Keep the original proof and let the read-only Verify workflow check its signature.
+    for file in PKGBUILD .SRCINFO; do
         git show "$head:$file" | cmp - "$candidate/$file"
     done
     git diff --quiet "$head^" "$head" -- . \

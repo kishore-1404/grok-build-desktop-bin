@@ -1,6 +1,8 @@
 ARG ARCH_BUILD_BASE=docker.io/library/archlinux:base-devel
 FROM ${ARCH_BUILD_BASE}
-RUN pacman -Syu --noconfirm --needed archlinux-keyring \
+# Docker's filesystem sandbox blocks pacman's Landlock setup on some runner kernels.
+RUN sed -i 's/^#DisableSandboxFilesystem$/DisableSandboxFilesystem/' /etc/pacman.conf \
+    && pacman -Syu --noconfirm --needed archlinux-keyring \
     && pacman -S --noconfirm --needed curl git gnupg jq namcap python-pytest \
     && pacman -Scc --noconfirm
 RUN useradd --create-home builder \

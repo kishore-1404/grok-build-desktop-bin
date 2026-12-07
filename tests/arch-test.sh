@@ -74,6 +74,7 @@ case ${1:?build, prepare or offline} in
         mapfile -t archives < "$workspace/archives"
         previous=${archives[0]}
         candidate=${archives[1]}
+        sed -i 's/^#DisableSandboxFilesystem$/DisableSandboxFilesystem/' /etc/pacman.conf
         pacman -Syu --noconfirm --needed archlinux-keyring
         pacman -U --noconfirm "$candidate"
         pacman -Qk "$package"

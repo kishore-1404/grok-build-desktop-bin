@@ -107,6 +107,8 @@ def test_proposal_recovers_interrupted_push_and_deduplicates(repository):
     command("git", "commit", "-m", "Interrupted proposal", cwd=checkout)
     command("git", "push", "origin", "HEAD", cwd=checkout)
     command("git", "checkout", "main", cwd=checkout)
+    (proposal / "provenance/InRelease").write_text("Later signed metadata refresh")
+    (proposal / "provenance/Packages.gz").write_text("Later signed index refresh")
 
     for _ in range(2):
         command("bash", str(SCRIPTS / "propose-update.sh"), str(proposal), cwd=checkout, env=env)
