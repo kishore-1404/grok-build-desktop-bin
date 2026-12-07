@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: 0BSD
+pkgname=grok-build-desktop-bin
+# BEGIN signed APT release
+pkgver=3.33.23
+pkgrel=1
+_deb_sha256='a749006ac3349fba0f3563412e746d63cfc45ed503b7e7ee57a3b74e2cdfbd80'
+_deb_build='2e11a4762cfadb754c867325465bb36973a214ed'
+# END signed APT release
+pkgdesc='Grok Build (formerly Cursor), the AI coding IDE (official desktop binary)'
+arch=('x86_64')
+url='https://cursor.com/download'
+license=('LicenseRef-Proprietary')
+depends=(
+  'alsa-lib' 'at-spi2-core' 'bash' 'ca-certificates' 'cairo' 'curl' 'dbus'
+  'desktop-file-utils' 'expat' 'gcc-libs' 'glib2' 'glibc' 'gtk3' 'hicolor-icon-theme'
+  'libcups' 'libdrm' 'libx11' 'libxcb' 'libxcomposite' 'libxdamage' 'libxext'
+  'libxfixes' 'libxkbcommon' 'libxkbfile' 'libxrandr' 'mesa' 'nspr' 'nss' 'pango'
+  'shared-mime-info' 'systemd-libs' 'which' 'xdg-utils'
+)
+makedepends=('libarchive')
+optdepends=(
+  'git: source control integration'
+  'gtk4: optional GTK 4 integration'
+  'libsecret: system keyring integration'
+  'vulkan-icd-loader: Vulkan graphics support'
+  'xdg-desktop-portal: native desktop portals'
+)
+provides=('cursor' 'grok-build-desktop')
+conflicts=('cursor' 'cursor-bin' 'cursor-appimage' 'grok-build-desktop' 'spacex-grok-build')
+options=('!strip' '!debug')
+_deb="cursor_${pkgver}_amd64.deb"
+source=("https://downloads.cursor.com/production/${_deb_build}/linux/x64/deb/amd64/deb/${_deb}")
+noextract=("${_deb}")
+sha256sums=("${_deb_sha256}")
+
+package() {
+  # Extract the upstream application and desktop integration. The DEB's control
+  # scripts and distribution-specific policy files are outside this selection.
+  (
+    set -o pipefail
+    bsdtar -xOf "${srcdir}/${_deb}" data.tar.xz |
+      bsdtar -xpf - --no-same-owner --no-acls --no-xattrs --no-fflags -C "${pkgdir}" \
+        ./usr/share/cursor ./usr/share/applications ./usr/share/bash-completion \
+        ./usr/share/mime ./usr/share/pixmaps ./usr/share/zsh
+  )
+
+  local appdir="${pkgdir}/usr/share/cursor"
+  local sharedir="${pkgdir}/usr/share"
+  local sandbox="${appdir}/chrome-sandbox"
+  local desktop
+  if [[ ! -f $sandbox || -L $sandbox || ! -x $appdir/grokbuild ||
+        ! -x $appdir/bin/grok-build || ! -x $appdir/bin/cursor ]]; then
+    printf '%s\n' 'Unexpected upstream Grok Build application layout' >&2
+    return 1
+  fi
+
+  # Preserve the upstream root-owned Chromium fallback when user namespaces
+  # are unavailable. No other application file may carry set-ID bits.
+  if [[ -n $(find "${pkgdir}" -type f -perm /6000 ! -path "${sandbox}" -print -quit) ]]; then
+    printf '%s\n' 'Unexpected set-ID file in the Grok Build payload' >&2
+    return 1
+  fi
+  chown 0:0 "${sandbox}"
+  chmod 4755 "${sandbox}"
+
+  install -d "${pkgdir}/usr/bin"
+  ln -s ../share/cursor/bin/grok-build "${pkgdir}/usr/bin/grok-build"
+  ln -s ../share/cursor/bin/cursor "${pkgdir}/usr/bin/cursor"
+
+  for desktop in cursor.desktop cursor-url-handler.desktop; do
+    desktop="${sharedir}/applications/${desktop}"
+    grep -q '^Exec=/usr/share/cursor/grokbuild ' "${desktop}"
+    sed -i 's|^Exec=/usr/share/cursor/grokbuild |Exec=/usr/share/cursor/grokbuild --disable-updates |' "${desktop}"
+    chmod 0644 "${desktop}"
+  done
+
+  if [[ -d ${sharedir}/zsh/vendor-completions ]]; then
+    mv "${sharedir}/zsh/vendor-completions" "${sharedir}/zsh/site-functions"
+  fi
+
+  install -d "${sharedir}/licenses/${pkgname}"
+  ln -s ../../cursor/LICENSES.chromium.html "${sharedir}/licenses/${pkgname}/LICENSES.chromium.html"
+}
