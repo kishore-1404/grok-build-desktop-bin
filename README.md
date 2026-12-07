@@ -8,7 +8,7 @@ Use a reviewed Git revision from this repository. Read the PKGBUILD before runni
 
 ```bash
 sudo pacman -Syu --needed base-devel git
-git clone https://github.com/om-kishore/grok-build-desktop-bin.git
+git clone https://github.com/kishore-1404/grok-build-desktop-bin.git
 cd grok-build-desktop-bin
 makepkg -si
 ```
