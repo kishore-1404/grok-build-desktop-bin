@@ -10,7 +10,7 @@ build_recipe() {
     local recipe=$1 destination=$2
     install -d -o builder -g builder "$destination"
     runuser -u builder -- env SRCDEST="$workspace/sources" PKGDEST="$destination" \
-        bash -c 'cd "$1"; makepkg --syncdeps --noconfirm --cleanbuild --clean' bash "$recipe"
+        bash -c 'cd "$1"; makepkg --config /work/makepkg.conf --syncdeps --noconfirm --cleanbuild --clean' bash "$recipe"
 }
 
 one_package() {
@@ -45,6 +45,8 @@ case ${1:?build, prepare or offline} in
         runuser -u builder -- makepkg --printsrcinfo > "$workspace/generated-srcinfo"
         diff -u .SRCINFO "$workspace/generated-srcinfo"
         install -d -o builder -g builder "$workspace/sources"
+        cp /etc/makepkg.conf "$workspace/makepkg.conf"
+        printf '\nCOMPRESSZST=(zstd -c -T2 -6 -)\n' >> "$workspace/makepkg.conf"
 
         build_recipe "$current" "$workspace/candidate"
         candidate=$(one_package "$workspace/candidate")
@@ -116,6 +118,18 @@ case ${1:?build, prepare or offline} in
             [[ $libraries != *'not found'* ]] || { echo "$libraries" >&2; return 1; }
         }
 
+        run_gui() {
+            local status=0
+            runuser -u smoke -- dbus-run-session -- bash "$current/tests/gui-smoke.sh" "$1" || status=$?
+            pkill -TERM -u smoke || true
+            for ((i=0; i<20; i++)); do
+                if ! pgrep -u smoke >/dev/null; then return "$status"; fi
+                sleep .25
+            done
+            pkill -KILL -u smoke || true
+            return "$status"
+        }
+
         user_path="$SMOKE_HOME/.cursor/extensions/regression-fixture"
         profile="$SMOKE_HOME/.config/Cursor/User"
         install -d -o smoke -g smoke "$user_path" "$profile"
@@ -123,11 +137,11 @@ case ${1:?build, prepare or offline} in
             "$user_path/marker" "$profile/settings.json"
 
         check_install "$(package_version "$previous")"
-        runuser -u smoke -- dbus-run-session -- bash "$current/tests/gui-smoke.sh" x11
+        run_gui x11
         pacman -U --noconfirm "$candidate"
         check_install "$(package_version "$candidate")"
-        runuser -u smoke -- dbus-run-session -- bash "$current/tests/gui-smoke.sh" x11
-        runuser -u smoke -- dbus-run-session -- bash "$current/tests/gui-smoke.sh" wayland
+        run_gui x11
+        run_gui wayland
 
         pacman -Qlq "$package" > "$workspace/installed-paths"
         pacman -R --noconfirm "$package"

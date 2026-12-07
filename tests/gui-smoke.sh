@@ -54,7 +54,7 @@ case $mode in
     *) exit 2 ;;
 esac
 
-setsid /usr/bin/grok-build --new-window --disable-gpu --skip-welcome --disable-workspace-trust \
+setsid /usr/bin/grok-build --wait --new-window --disable-gpu --skip-welcome --disable-workspace-trust \
     --ozone-platform="$mode" "$work/grok-ci-project" "$work/grok-ci-project/smoke.txt" \
     > "$work/editor.log" 2>&1 &
 editor=$!
