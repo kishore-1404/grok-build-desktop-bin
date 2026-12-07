@@ -13,8 +13,8 @@ url='https://cursor.com/download'
 license=('LicenseRef-Proprietary')
 depends=(
   'alsa-lib' 'at-spi2-core' 'bash' 'ca-certificates' 'cairo' 'curl' 'dbus'
-  'desktop-file-utils' 'expat' 'gcc-libs' 'glib2' 'glibc' 'gtk3' 'hicolor-icon-theme'
-  'libcups' 'libdrm' 'libx11' 'libxcb' 'libxcomposite' 'libxdamage' 'libxext'
+  'desktop-file-utils' 'expat' 'glib2' 'glibc' 'gtk3' 'hicolor-icon-theme'
+  'libcups' 'libdrm' 'libgcc' 'libstdc++' 'libx11' 'libxcb' 'libxcomposite' 'libxdamage' 'libxext'
   'libxfixes' 'libxkbcommon' 'libxkbfile' 'libxrandr' 'mesa' 'nspr' 'nss' 'pango'
   'shared-mime-info' 'systemd-libs' 'which' 'xdg-utils'
 )
@@ -45,10 +45,12 @@ package() {
         ./usr/share/appdata ./usr/share/mime ./usr/share/pixmaps ./usr/share/zsh
   )
 
-  local appdir="${pkgdir}/usr/share/cursor"
+  local appdir="${pkgdir}/usr/lib/grok-build"
   local sharedir="${pkgdir}/usr/share"
   local sandbox="${appdir}/chrome-sandbox"
   local cli desktop
+  install -d "${pkgdir}/usr/lib"
+  mv "${sharedir}/cursor" "${appdir}"
   if [[ ! -f $sandbox || -L $sandbox || ! -x $appdir/grokbuild ||
         ! -x $appdir/bin/grok-build || ! -x $appdir/bin/cursor ||
         ! -s $appdir/resources/app/LICENSE.txt || ! -s $appdir/LICENSES.chromium.html ||
@@ -67,8 +69,8 @@ package() {
   chmod 4755 "${sandbox}"
 
   install -d "${pkgdir}/usr/bin"
-  ln -s ../share/cursor/bin/grok-build "${pkgdir}/usr/bin/grok-build"
-  ln -s ../share/cursor/bin/cursor "${pkgdir}/usr/bin/cursor"
+  ln -s ../lib/grok-build/bin/grok-build "${pkgdir}/usr/bin/grok-build"
+  ln -s ../lib/grok-build/bin/cursor "${pkgdir}/usr/bin/cursor"
 
   # The native DEB delegates installations to a package manager. Suppress
   # in-app update checks on GUI and local CLI launches; keep remote CLI routing.
@@ -77,13 +79,16 @@ package() {
       printf 'Unexpected upstream launcher layout in %s\n' "${cli}" >&2
       return 1
     fi
-    sed -Ei 's|^([[:space:]]+ELECTRON_RUN_AS_NODE=1 "\$ELECTRON" "\$CLI") "\$@"$|\1 --disable-updates "$@"|' "${cli}"
+    sed -E -i \
+      -e 's|^([[:space:]]+ELECTRON_RUN_AS_NODE=1 "\$ELECTRON" "\$CLI") "\$@"$|\1 --disable-updates "$@"|' \
+      -e 's|^([[:space:]]+VSCODE_PATH=)"/usr/share/cursor"$|\1"/usr/lib/grok-build"|' \
+      "${cli}"
   done
 
   for desktop in cursor.desktop cursor-url-handler.desktop; do
     desktop="${sharedir}/applications/${desktop}"
     grep -q '^Exec=/usr/share/cursor/grokbuild ' "${desktop}"
-    sed -i 's|^Exec=/usr/share/cursor/grokbuild |Exec=/usr/share/cursor/grokbuild --disable-updates |' "${desktop}"
+    sed -i 's|^Exec=/usr/share/cursor/grokbuild |Exec=/usr/lib/grok-build/grokbuild --disable-updates |' "${desktop}"
     chmod 0644 "${desktop}"
   done
 
@@ -91,6 +96,6 @@ package() {
   mv "${sharedir}/zsh/vendor-completions" "${sharedir}/zsh/site-functions"
 
   install -d "${sharedir}/licenses/${pkgname}"
-  ln -s ../../cursor/resources/app/LICENSE.txt "${sharedir}/licenses/${pkgname}/LICENSE"
-  ln -s ../../cursor/LICENSES.chromium.html "${sharedir}/licenses/${pkgname}/LICENSES.chromium.html"
+  ln -s ../../../lib/grok-build/resources/app/LICENSE.txt "${sharedir}/licenses/${pkgname}/LICENSE"
+  ln -s ../../../lib/grok-build/LICENSES.chromium.html "${sharedir}/licenses/${pkgname}/LICENSES.chromium.html"
 }
