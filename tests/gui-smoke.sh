@@ -41,8 +41,7 @@ case $mode in
     wayland)
         unset DISPLAY
         export WAYLAND_DISPLAY=grok-ci-wayland
-        export WAYLAND_DEBUG=client
-        weston --backend=headless --renderer=pixman --socket="$WAYLAND_DISPLAY" --idle-time=0 \
+        WAYLAND_DEBUG=server weston --backend=headless --renderer=pixman --socket="$WAYLAND_DISPLAY" --idle-time=0 \
             > "$work/display.log" 2>&1 &
         compositor=$!
         for ((i=0; i<50; i++)); do
@@ -62,8 +61,8 @@ editor=$!
 for ((i=0; i<90; i++)); do
     if [[ $mode == x11 ]]; then
         if xdotool search --onlyvisible --name 'smoke.txt' >/dev/null; then break; fi
-    elif grep -qE 'xdg_surface@[0-9]+\.ack_configure' "$work/editor.log" &&
-        grep -qE 'xdg_toplevel@[0-9]+\.set_title.*smoke.txt' "$work/editor.log"; then
+    elif grep -qE 'xdg_surface@[0-9]+\.ack_configure' "$work/display.log" &&
+        grep -qE 'xdg_toplevel@[0-9]+\.set_title.*smoke.txt' "$work/display.log"; then
         break
     fi
     sleep 1

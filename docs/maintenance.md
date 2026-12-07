@@ -1,5 +1,16 @@
 # Maintenance and releases
 
+```mermaid
+flowchart LR
+    upstream[Signed upstream APT] --> discovery[Read-only release discovery]
+    discovery --> proposal[One pull request per stable version]
+    proposal --> ci[Clean Arch verification]
+    ci --> merge[Maintainer review and merge]
+    merge --> verified[Verify the exact main commit]
+    verified --> approval[Maintainer deployment approval]
+    approval --> release[Immutable GitHub source release]
+```
+
 ## Run the checks
 
 The repository uses Python, Bash and GitHub Actions. The updater verifies the current signed stable APT index and its chosen x86-64 artifact, then stages the release fields and the exact signed provenance. See [upstream and AUR research](upstream-and-aur.md) for the trust anchor and upstream distribution details.
