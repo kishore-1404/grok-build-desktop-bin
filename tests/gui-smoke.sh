@@ -61,8 +61,8 @@ editor=$!
 for ((i=0; i<90; i++)); do
     if [[ $mode == x11 ]]; then
         if xdotool search --onlyvisible --name 'smoke.txt' >/dev/null; then break; fi
-    elif grep -qE 'xdg_surface@[0-9]+\.ack_configure' "$work/display.log" &&
-        grep -qE 'xdg_toplevel@[0-9]+\.set_title.*smoke.txt' "$work/display.log"; then
+    elif grep -qE 'xdg_surface[@#][0-9]+\.ack_configure' "$work/display.log" &&
+        grep -qE 'xdg_toplevel[@#][0-9]+\.set_title.*smoke.txt' "$work/display.log"; then
         break
     fi
     sleep 1
