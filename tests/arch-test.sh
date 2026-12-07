@@ -97,6 +97,7 @@ case ${1:?build, prepare or offline} in
         previous=${archives[0]}
         candidate=${archives[1]}
 
+        install -m 0644 "$current/tests/gui-smoke.sh" /run/grok-build-gui-smoke.sh
         useradd --create-home smoke
         export SMOKE_HOME=/home/smoke
         install -d -m 700 -o smoke -g smoke "$SMOKE_HOME/runtime"
@@ -124,7 +125,7 @@ case ${1:?build, prepare or offline} in
 
         run_gui() {
             local status=0
-            runuser -u smoke -- dbus-run-session -- bash "$current/tests/gui-smoke.sh" "$1" || status=$?
+            runuser -u smoke -- dbus-run-session -- bash /run/grok-build-gui-smoke.sh "$1" || status=$?
             pkill -TERM -u smoke || true
             for ((i=0; i<20; i++)); do
                 if ! pgrep -u smoke >/dev/null; then return "$status"; fi
@@ -137,7 +138,7 @@ case ${1:?build, prepare or offline} in
         user_path="$SMOKE_HOME/.cursor/extensions/regression-fixture"
         profile="$SMOKE_HOME/.config/Cursor/User"
         runuser -u smoke -- mkdir -p "$user_path" "$profile"
-        runuser -u smoke -- sh -c 'printf "extension fixture\n" > "$1"; printf "{}\n" > "$2"' sh \
+        runuser -u smoke -- sh -c 'printf "extension fixture\n" > "$1"; printf "{\"editor.tabSize\": 7}\n" > "$2"' sh \
             "$user_path/marker" "$profile/settings.json"
 
         check_install "$(package_version "$previous")"
@@ -160,7 +161,7 @@ case ${1:?build, prepare or offline} in
             }
         done < "$workspace/installed-paths"
         grep -Fx 'extension fixture' "$user_path/marker"
-        grep -Fx '{}' "$profile/settings.json"
+        grep -Eq '"editor\.tabSize"[[:space:]]*:[[:space:]]*7[[:space:]]*([,}]|$)' "$profile/settings.json"
         echo "Installation, offline GUI, upgrade and removal checks passed."
         ;;
     *) exit 2 ;;
