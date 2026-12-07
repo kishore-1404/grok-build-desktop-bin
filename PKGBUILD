@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: 0BSD
+# Maintainer: om-kishore <317821971+om-kishore@users.noreply.github.com>
 pkgname=grok-build-desktop-bin
 # BEGIN signed APT release
 pkgver=3.33.23
