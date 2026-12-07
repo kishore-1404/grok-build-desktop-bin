@@ -94,7 +94,7 @@ case ${1:?build, prepare or offline} in
         useradd --create-home smoke
         export SMOKE_HOME=/home/smoke
         install -d -m 700 -o smoke -g smoke "$SMOKE_HOME/runtime"
-        launcher=/usr/bin/cursor
+        launcher=/usr/bin/grok-build
         desktop=/usr/share/applications/cursor.desktop
         sandbox=/usr/share/cursor/chrome-sandbox
 
@@ -104,7 +104,11 @@ case ${1:?build, prepare or offline} in
             pacman -Qk "$package"
             [[ $(pacman -Qoq "$launcher") == "$package" ]]
             [[ $(pacman -Qoq "$desktop") == "$package" ]]
-            desktop-file-validate "$desktop"
+            desktop-file-validate "$desktop" /usr/share/applications/cursor-url-handler.desktop
+            [[ $(pacman -Qoq /usr/bin/cursor) == "$package" ]]
+            local icon
+            icon=$(sed -n 's/^Icon=//p' "$desktop" | sed -n '1p')
+            [[ -n $icon && -s /usr/share/pixmaps/$icon.png ]]
             [[ $(stat -c "%u:%g:%a" "$sandbox") == 0:0:4755 ]]
             runuser -u smoke -- "$launcher" --version | sed -n '1p' | grep -Fx "${expected%-*}"
             local libraries

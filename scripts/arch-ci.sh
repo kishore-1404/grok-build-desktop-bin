@@ -58,7 +58,7 @@ if [[ -n ${ARCH_DEB_CACHE_FILE:-} ]]; then
     source_name=$(basename "$ARCH_DEB_CACHE_FILE")
     [[ $source_name =~ ^cursor_[0-9]+\.[0-9]+\.[0-9]+_amd64\.deb$ ]]
     docker exec "$container" install -d -o builder -g builder /work/sources
-    docker cp "$ARCH_DEB_CACHE_FILE" "$container:/work/sources/$source_name"
+    docker cp --follow-link "$ARCH_DEB_CACHE_FILE" "$container:/work/sources/$source_name"
     docker exec "$container" chown builder:builder "/work/sources/$source_name"
 fi
 docker exec "$container" bash /work/current/tests/arch-test.sh build
