@@ -9,8 +9,9 @@ commit=${GITHUB_SHA:?}
     exit 1
 }
 passed=$(gh api --method GET "repos/$repo/actions/workflows/verify.yml/runs" \
-    -f branch=main -f event=push -f head_sha="$commit" -f status=success --jq '.total_count')
-[[ $passed -gt 0 ]] || { echo "The exact main commit requires a successful push verification." >&2; exit 1; }
+    -f branch=main -f head_sha="$commit" -f status=success --jq \
+    '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")] | length')
+[[ $passed -gt 0 ]] || { echo "The exact main commit requires successful verification." >&2; exit 1; }
 
 version=$(sed -nE 's/^pkgver=([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' PKGBUILD)
 revision=$(sed -nE 's/^pkgrel=([0-9]+(\.[0-9]+)?)$/\1/p' PKGBUILD)
