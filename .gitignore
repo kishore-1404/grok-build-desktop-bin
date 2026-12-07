@@ -1,0 +1,8 @@
+/src/
+/pkg/
+/*.deb
+/*.deb.part
+/*.pkg.tar.*
+/.ci-output/
+__pycache__/
+.pytest_cache/
