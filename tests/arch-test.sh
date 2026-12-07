@@ -77,6 +77,10 @@ case ${1:?build, prepare or offline} in
         previous=${archives[0]}
         candidate=${archives[1]}
         sed -i 's/^#DisableSandboxFilesystem$/DisableSandboxFilesystem/' /etc/pacman.conf
+        mirror='Server = https://mirror.osbeck.com/archlinux/$repo/os/$arch'
+        if ! grep -Fxq "$mirror" /etc/pacman.d/mirrorlist; then
+            printf '\n%s\n' "$mirror" >> /etc/pacman.d/mirrorlist
+        fi
         pacman -Syu --noconfirm --needed archlinux-keyring
         pacman -U --noconfirm "$candidate"
         pacman -Qk "$package"
