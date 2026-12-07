@@ -10,13 +10,19 @@ The [download page] lists the current desktop series as 3.33 and offers native `
 
 The official installation guide links the [Anysphere OpenPGP key] and specifies `stable main` at `https://downloads.cursor.com/aptrepo`. Its served RSA 4096-bit key has UID `Anysphere Inc <security@anysphere.co>` and full fingerprint `380F F4BC DC34 A4BD 92A3 5653 42A1 772E 62E4 92D6`. The repository's [InRelease] from December 7 at 08:17:46 UTC verified against that exact primary fingerprint. The SHA-256 of the public key file fetched from the guide was `9d2adcc95efdf65e6e76f964968734551ab70181634781f9d5952b271895ec03`. [Installation guide] · [Anysphere OpenPGP key] · [InRelease]
 
-The signed release listed `main/binary-amd64/Packages.gz` with size 1,459 bytes and SHA-256 `788c9c33a8bffa9a0cb38955da74d5d4abe5d5340243666252b14dd13601c055`. The verified [amd64 package index] carries one exact `Package: cursor` stanza. It identifies Debian version `3.33.23-1796366965`, the [versioned x86-64 DEB] at `pool/stable/c/cu/cursor_3.33.23_amd64.deb`, size 224,506,744 bytes, and SHA-256 `a749006ac3349fba0f3563412e746d63cfc45ed503b7e7ee57a3b74e2cdfbd80`. The index also lists a separately named `cursor-nightly` package. The versioned APT URL supplies the same current stable desktop release as the website, with the artifact digest tied to the signed repository. [InRelease] · [amd64 package index]
+The signed release listed `main/binary-amd64/Packages.gz` with size 1,459 bytes and SHA-256 `788c9c33a8bffa9a0cb38955da74d5d4abe5d5340243666252b14dd13601c055`. The verified [amd64 package index] carries one exact `Package: cursor` stanza. It identifies Debian version `3.33.23-1796366965`, the [versioned x86-64 DEB] at `pool/stable/c/cu/cursor_3.33.23_amd64.deb`, size 224,506,744 bytes, and SHA-256 `a749006ac3349fba0f3563412e746d63cfc45ed503b7e7ee57a3b74e2cdfbd80`. The index also lists a separately named `cursor-nightly` package. The complete package from the [build-addressed CDN URL] independently matched the signed size and hash. The recipe uses that build-addressed URL for repeatable downloads. [InRelease] · [amd64 package index]
 
 The versioned APT URL for the previous [3.32.25 x86-64 DEB] returned HTTP 200. The current signed APT index contains only 3.33.23 for the stable `cursor` package, so it authenticates only that stable version. A historical signed index would be needed to use the same proof for 3.32.25. [amd64 package index]
 
 ## Licensing
 
-The APT index reports `License: unknown`. Anysphere's terms grant limited access and use and lay out restrictions on copying and modification. Treat the bundled desktop application as proprietary and fetch it directly from upstream. This repository licenses the original packaging work under 0BSD, while upstream terms and included third-party notices govern the installed application files. [amd64 package index] · [Anysphere terms]
+The APT index reports `License: unknown`. The DEB contains Anysphere's Cursor End User License Agreement at `usr/share/cursor/resources/app/LICENSE.txt`, which grants limited installation and use and restricts redistribution. It also contains a separate Chromium license notice. The Arch recipe installs links to both upstream files under `/usr/share/licenses/grok-build-desktop-bin`. The original packaging work is 0BSD. The desktop software comes directly from upstream and remains governed by its own terms and third-party notices. [Build-addressed CDN URL] · [Anysphere terms]
+
+## Desktop integration
+
+The DEB contains the `grokbuild` executable, both desktop entries, `co.anysphere.cursor.png`, the `cursor:` URL handler, MIME definitions and shell completions. Its application metadata retains the `Cursor` user-data directory and `.cursor` extension base. Its post-install script creates the `grok-build` and `cursor` command links and also performs Debian system integration. The Arch recipe recreates those links, preserves the application paths and the packaged `root:root` mode `4755` for `chrome-sandbox`, and uses Arch's desktop, MIME and shell-completion locations. Recent Electron releases select native Wayland or X11 automatically. [Build-addressed CDN URL] · [Electron Wayland notes] · [VS Code Linux sandbox documentation]
+
+Upstream support documents that DEB installs delegate updates to the package manager. The current DEB's CLI and main process recognize `--disable-updates`. The recipe passes that flag at desktop launch and when the upstream CLI starts the local application, so update notifications follow the Arch package lifecycle. [Upstream DEB update behavior] · [Build-addressed CDN URL]
 
 ## Existing AUR packages
 
@@ -44,8 +50,12 @@ The RPC lookup returned no exact `grok-build-desktop-bin` entry. The `-bin` suff
 [InRelease]: https://downloads.cursor.com/aptrepo/dists/stable/InRelease
 [amd64 package index]: https://downloads.cursor.com/aptrepo/dists/stable/main/binary-amd64/Packages.gz
 [Versioned x86-64 DEB]: https://downloads.cursor.com/aptrepo/pool/stable/c/cu/cursor_3.33.23_amd64.deb
+[Build-addressed CDN URL]: https://downloads.cursor.com/production/2e11a4762cfadb754c867325465bb36973a214ed/linux/x64/deb/amd64/deb/cursor_3.33.23_amd64.deb
 [3.32.25 x86-64 DEB]: https://downloads.cursor.com/aptrepo/pool/stable/c/cu/cursor_3.32.25_amd64.deb
 [Anysphere terms]: https://cursor.com/terms-of-service
+[Electron Wayland notes]: https://www.electronjs.org/blog/tech-talk-wayland
+[VS Code Linux sandbox documentation]: https://code.visualstudio.com/docs/setup/portable#_linux
+[Upstream DEB update behavior]: https://forum.cursor.com/t/new-update-loop/166346/5
 [AUR package RPC]: https://aur.archlinux.org/rpc/v5/info?arg[]=spacex-grok-build&arg[]=cursor-bin&arg[]=cursor-appimage&arg[]=cursor-early-access-bin&arg[]=cursor-nightly-bin&arg[]=cursor-ide-bin&arg[]=cursor-cli&arg[]=grok-build&arg[]=grok-build-bin&arg[]=grok-build-git&arg[]=grok-desktop&arg[]=grok-desktop-bin&arg[]=grok-build-desktop-bin
 [AUR submission guidelines]: https://wiki.archlinux.org/title/AUR_submission_guidelines
 [Arch package guidelines]: https://wiki.archlinux.org/title/Arch_package_guidelines

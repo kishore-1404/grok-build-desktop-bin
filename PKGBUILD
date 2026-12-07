@@ -41,15 +41,17 @@ package() {
     bsdtar -xOf "${srcdir}/${_deb}" data.tar.xz |
       bsdtar -xpf - --no-same-owner --no-acls --no-xattrs --no-fflags -C "${pkgdir}" \
         ./usr/share/cursor ./usr/share/applications ./usr/share/bash-completion \
-        ./usr/share/mime ./usr/share/pixmaps ./usr/share/zsh
+        ./usr/share/appdata ./usr/share/mime ./usr/share/pixmaps ./usr/share/zsh
   )
 
   local appdir="${pkgdir}/usr/share/cursor"
   local sharedir="${pkgdir}/usr/share"
   local sandbox="${appdir}/chrome-sandbox"
-  local desktop
+  local cli desktop
   if [[ ! -f $sandbox || -L $sandbox || ! -x $appdir/grokbuild ||
-        ! -x $appdir/bin/grok-build || ! -x $appdir/bin/cursor ]]; then
+        ! -x $appdir/bin/grok-build || ! -x $appdir/bin/cursor ||
+        ! -s $appdir/resources/app/LICENSE.txt || ! -s $appdir/LICENSES.chromium.html ||
+        ! -s $sharedir/pixmaps/co.anysphere.cursor.png ]]; then
     printf '%s\n' 'Unexpected upstream Grok Build application layout' >&2
     return 1
   fi
@@ -67,6 +69,16 @@ package() {
   ln -s ../share/cursor/bin/grok-build "${pkgdir}/usr/bin/grok-build"
   ln -s ../share/cursor/bin/cursor "${pkgdir}/usr/bin/cursor"
 
+  # The native DEB delegates installations to a package manager. Suppress
+  # in-app update checks on GUI and local CLI launches; keep remote CLI routing.
+  for cli in "${appdir}/bin/grok-build" "${appdir}/bin/cursor"; do
+    if [[ $(grep -Ec '^[[:space:]]+ELECTRON_RUN_AS_NODE=1 "\$ELECTRON" "\$CLI" "\$@"$' "${cli}") != 1 ]]; then
+      printf 'Unexpected upstream launcher layout in %s\n' "${cli}" >&2
+      return 1
+    fi
+    sed -Ei 's|^([[:space:]]+ELECTRON_RUN_AS_NODE=1 "\$ELECTRON" "\$CLI") "\$@"$|\1 --disable-updates "$@"|' "${cli}"
+  done
+
   for desktop in cursor.desktop cursor-url-handler.desktop; do
     desktop="${sharedir}/applications/${desktop}"
     grep -q '^Exec=/usr/share/cursor/grokbuild ' "${desktop}"
@@ -74,10 +86,10 @@ package() {
     chmod 0644 "${desktop}"
   done
 
-  if [[ -d ${sharedir}/zsh/vendor-completions ]]; then
-    mv "${sharedir}/zsh/vendor-completions" "${sharedir}/zsh/site-functions"
-  fi
+  mv "${sharedir}/appdata" "${sharedir}/metainfo"
+  mv "${sharedir}/zsh/vendor-completions" "${sharedir}/zsh/site-functions"
 
   install -d "${sharedir}/licenses/${pkgname}"
+  ln -s ../../cursor/resources/app/LICENSE.txt "${sharedir}/licenses/${pkgname}/LICENSE"
   ln -s ../../cursor/LICENSES.chromium.html "${sharedir}/licenses/${pkgname}/LICENSES.chromium.html"
 }
