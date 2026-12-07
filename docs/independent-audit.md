@@ -1,6 +1,6 @@
 # Independent audit
 
-Initial evidence collected on 2026-12-08 (Asia/Kolkata) by the verifier, separately from the package implementation. Package build and runtime test results will be added after the implementation is available.
+Evidence collected on 2026-12-08 (Asia/Kolkata) by the verifier, separately from the package implementation.
 
 ## Release source and trust
 
@@ -17,3 +17,11 @@ Initial evidence collected on 2026-12-08 (Asia/Kolkata) by the verifier, separat
 ## Isolation check
 
 An offline Docker container running as uid and gid `65534` reproduced denial of `unshare -Ur true` under Docker's default seccomp profile. With `--security-opt seccomp=unconfined` the same command exited zero on this host without elevated capabilities. Use this only in the disposable offline GUI phase, and check that actual Chromium renderer children apply their own seccomp filters. No personal profile or credentials entered the test. [Docker seccomp documentation](https://docs.docker.com/engine/security/seccomp/), [Chromium Linux sandbox](https://github.com/chromium/chromium/blob/main/sandbox/linux/README.md), [Arch clean chroot guidance](https://wiki.archlinux.org/title/DeveloperWiki:Building_in_a_clean_chroot)
+
+The official Docker Hub Arch images stalled locally. For a clean alternative, the verifier confirmed SHA-256 `9aae9261f3cbbbec396f73ca0173834f0f451e33679ad753f1a80a0dec7eeb0c` and verified the detached signature of the December 2026 Arch bootstrap tarball against the Arch keyring. The verified root filesystem was imported into Docker and a full Arch package sync completed. The host's Docker filter prevented pacman from applying Landlock, requiring `DisableSandboxFilesystem` in this disposable image. Pacman package signatures and its other download restrictions stayed active. [Arch download and signatures](https://archlinux.org/download/), [pacman.conf options](https://man.archlinux.org/man/pacman.conf.5.en)
+
+## Release and workflow verification
+
+- A Git archive of the implementation had an empty temporary home and a minimal environment for this run. Both archived signature verification and a live check of the official stable APT repository succeeded. The exact version-specific vendor endpoint mapped the stable artifact to `2e11a4762cfadb754c867325465bb36973a214ed`. Independent range probes matched the first and last 1,024 bytes of the commit-addressed download and APT pool URLs. [Commit-addressed DEB](https://downloads.cursor.com/production/2e11a4762cfadb754c867325465bb36973a214ed/linux/x64/deb/amd64/deb/cursor_3.33.23_amd64.deb)
+- The implementation's Python suite passed 16 tests and 10 subtests. Separate edits to a disposable copy of `InRelease` and to `Packages.gz` both caused verification to fail, with a bad signature and a signed size mismatch respectively.
+- An initial release workflow review found that a refreshed upstream signature or nightly package index could block retries of an unchanged stable release after an interrupted PR submission. The recovery change compares the stable recipe and keeps the original signed proof on an existing automation branch. The local workflow tests cover this interruption and recovery. GitHub's documented token behavior supports the separate direct verification dispatch, with PR events from the same built-in token potentially requiring approval. [GitHub token behavior](https://docs.github.com/en/actions/concepts/security/github_token)
