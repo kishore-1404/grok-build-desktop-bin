@@ -11,6 +11,7 @@ mode=${1:?x11 or wayland}
 work=$(mktemp -d)
 compositor=
 editor=
+profile_args=()
 cleanup() {
     local status=$?
     if [[ $status -ne 0 ]]; then
@@ -41,6 +42,7 @@ case $mode in
     wayland)
         unset DISPLAY
         export WAYLAND_DISPLAY=grok-ci-wayland
+        profile_args=(--user-data-dir "$work/profile" --extensions-dir "$work/extensions")
         WAYLAND_DEBUG=server weston --backend=headless --renderer=pixman --socket="$WAYLAND_DISPLAY" --idle-time=0 \
             > "$work/display.log" 2>&1 &
         compositor=$!
@@ -54,7 +56,7 @@ case $mode in
 esac
 
 setsid /usr/bin/grok-build --wait --new-window --disable-gpu --skip-welcome --disable-workspace-trust \
-    --ozone-platform="$mode" "$work/grok-ci-project" "$work/grok-ci-project/smoke.txt" \
+    --ozone-platform="$mode" "${profile_args[@]}" "$work/grok-ci-project" "$work/grok-ci-project/smoke.txt" \
     > "$work/editor.log" 2>&1 &
 editor=$!
 
