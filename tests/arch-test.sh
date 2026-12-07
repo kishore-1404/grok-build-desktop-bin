@@ -37,8 +37,8 @@ lint() {
     done
 }
 
-case ${1:?prepare or offline} in
-    prepare)
+case ${1:?build, prepare or offline} in
+    build)
         cd "$current"
         runuser -u builder -- python scripts/update_release.py --check
         runuser -u builder -- python -m pytest -q
@@ -69,7 +69,21 @@ case ${1:?prepare or offline} in
         printf '%s\n%s\n' "$previous" "$candidate" > "$workspace/archives"
 
         lint PKGBUILD "$candidate"
+        ;;
+    prepare)
+        mapfile -t archives < "$workspace/archives"
+        previous=${archives[0]}
+        candidate=${archives[1]}
+        pacman -Syu --noconfirm --needed archlinux-keyring
+        pacman -U --noconfirm "$candidate"
+        pacman -Qk "$package"
+        # Inspect the application before installing any GUI testing tools.
+        libraries=$(ldd /usr/share/cursor/grokbuild)
+        [[ $libraries != *'not found'* ]] || { echo "$libraries" >&2; exit 1; }
+        pacman -R --noconfirm "$package"
         pacman -U --noconfirm "$previous"
+        pacman -S --noconfirm --needed desktop-file-utils weston xdotool xorg-server-xvfb xorg-xdpyinfo
+        pacman -Scc --noconfirm
         ;;
     offline)
         mapfile -t archives < "$workspace/archives"

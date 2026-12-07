@@ -35,7 +35,11 @@ if [[ -n ${base:-} ]]; then
     git -C "$root" archive "$base" | tar -x -C "$scratch/base"
 fi
 
-image=$(docker build --quiet --pull --file "$scratch/current/tests/arch.Dockerfile" "$scratch/current/tests")
+build_args=(--pull)
+if [[ -n ${ARCH_BUILD_BASE:-} ]]; then
+    build_args=(--build-arg "ARCH_BUILD_BASE=$ARCH_BUILD_BASE")
+fi
+image=$(docker build --quiet "${build_args[@]}" --file "$scratch/current/tests/arch.Dockerfile" "$scratch/current/tests")
 container=$(docker create --init "$image" sleep infinity)
 docker start "$container" >/dev/null
 docker cp "$scratch/." "$container:/work"
@@ -50,6 +54,26 @@ if [[ $1 == discover ]]; then
     exit
 fi
 
+docker exec "$container" bash /work/current/tests/arch-test.sh build
+for directory in baseline candidate fixture-packages; do
+    mkdir "$scratch/$directory"
+done
+while IFS= read -r path; do
+    [[ $path == /work/*/*.pkg.tar.zst ]]
+    docker cp "$container:$path" "$scratch/${path#/work/}"
+    printf '%s\n' "$path" >> "$scratch/archives"
+done < <(docker exec "$container" cat /work/archives)
+[[ $(wc -l < "$scratch/archives") == 2 ]]
+docker rm --force "$container" >/dev/null
+container=
+rm -rf "$scratch/base"
+: "${ARCH_RUNTIME_BASE:=docker.io/library/archlinux:base}"
+if [[ $ARCH_RUNTIME_BASE == docker.io/library/archlinux:base ]]; then
+    docker pull "$ARCH_RUNTIME_BASE"
+fi
+container=$(docker create --init "$ARCH_RUNTIME_BASE" sleep infinity)
+docker start "$container" >/dev/null
+docker cp "$scratch/." "$container:/work"
 docker exec "$container" bash /work/current/tests/arch-test.sh prepare
 # The GUI runs without a network. Docker's default seccomp filter blocks Electron's
 # namespace setup, so this disposable runtime uses Electron's own renderer filter.
