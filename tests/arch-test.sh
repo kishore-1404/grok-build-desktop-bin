@@ -81,7 +81,7 @@ case ${1:?build, prepare or offline} in
         pacman -U --noconfirm "$candidate"
         pacman -Qk "$package"
         # Inspect the application before installing any GUI testing tools.
-        libraries=$(ldd /usr/share/cursor/grokbuild)
+        libraries=$(ldd /usr/lib/grok-build/grokbuild)
         [[ $libraries != *'not found'* ]] || { echo "$libraries" >&2; exit 1; }
         pacman -R --noconfirm "$package"
         pacman -U --noconfirm "$previous"
@@ -98,7 +98,7 @@ case ${1:?build, prepare or offline} in
         install -d -m 700 -o smoke -g smoke "$SMOKE_HOME/runtime"
         launcher=/usr/bin/grok-build
         desktop=/usr/share/applications/cursor.desktop
-        sandbox=/usr/share/cursor/chrome-sandbox
+        sandbox=/usr/lib/grok-build/chrome-sandbox
 
         check_install() {
             local expected=$1
@@ -132,7 +132,7 @@ case ${1:?build, prepare or offline} in
 
         user_path="$SMOKE_HOME/.cursor/extensions/regression-fixture"
         profile="$SMOKE_HOME/.config/Cursor/User"
-        install -d -o smoke -g smoke "$user_path" "$profile"
+        runuser -u smoke -- mkdir -p "$user_path" "$profile"
         runuser -u smoke -- sh -c 'printf "extension fixture\n" > "$1"; printf "{}\n" > "$2"' sh \
             "$user_path/marker" "$profile/settings.json"
 
