@@ -1,0 +1,32 @@
+name: Verify
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arch:
+    name: Arch package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify in disposable Arch containers
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
+        run: |
+          base=${PR_BASE:-${PUSH_BASE:-}}
+          if [[ $GITHUB_REF != refs/heads/main && $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            base=$(git merge-base HEAD origin/main)
+          fi
+          if [[ $base == 0000000000000000000000000000000000000000 ]]; then base=; fi
+          scripts/arch-ci.sh verify "$base"
