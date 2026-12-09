@@ -1,6 +1,6 @@
 pkgbase = grok-build-desktop-bin
 	pkgdesc = Grok Build (formerly Cursor), the AI coding IDE (official desktop binary)
-	pkgver = 3.33.23
+	pkgver = 3.33.38
 	pkgrel = 1
 	url = https://cursor.com/download
 	arch = x86_64
@@ -52,10 +52,10 @@ pkgbase = grok-build-desktop-bin
 	conflicts = cursor-appimage
 	conflicts = grok-build-desktop
 	conflicts = spacex-grok-build
-	noextract = cursor_3.33.23_amd64.deb
+	noextract = cursor_3.33.38_amd64.deb
 	options = !strip
 	options = !debug
-	source = https://downloads.cursor.com/production/2e11a4762cfadb754c867325465bb36973a214ed/linux/x64/deb/amd64/deb/cursor_3.33.23_amd64.deb
-	sha256sums = a749006ac3349fba0f3563412e746d63cfc45ed503b7e7ee57a3b74e2cdfbd80
+	source = https://downloads.cursor.com/production/a8bfc87b85413db79ee7568771c0de26b85f5150/linux/x64/deb/amd64/deb/cursor_3.33.38_amd64.deb
+	sha256sums = e033b435e9b7e89fb72bada31112166d2c7236bab5ff000c42ff006b7b828b23
 
 pkgname = grok-build-desktop-bin
