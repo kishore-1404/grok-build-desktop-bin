@@ -2,10 +2,10 @@
 # Maintainer: kishore-1404 <156505573+kishore-1404@users.noreply.github.com>
 pkgname=grok-build-desktop-bin
 # BEGIN signed APT release
-pkgver=3.33.23
+pkgver=3.37.9
 pkgrel=1
-_deb_sha256='a749006ac3349fba0f3563412e746d63cfc45ed503b7e7ee57a3b74e2cdfbd80'
-_deb_build='2e11a4762cfadb754c867325465bb36973a214ed'
+_deb_sha256='e10463f346fa8145c68027cdb0c4033fecf523646c8984a617984e9ef7f69599'
+_deb_build='7dd8d6c50e5b31703f6680c0f888041fe403ee92'
 # END signed APT release
 pkgdesc='Grok Build (formerly Cursor), the AI coding IDE (official desktop binary)'
 arch=('x86_64')
